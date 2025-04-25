@@ -25,4 +25,6 @@ As the worker runs, if the cached season or round changes, tickets are reset bas
 
 ## User and Participants
 <img width="914" alt="image" src="https://github.com/user-attachments/assets/cacfdde2-fe4e-423c-bc8a-2c3609fa5ed8" />
+<img width="955" alt="image" src="https://github.com/user-attachments/assets/b96e1560-ccac-495e-b49e-b3ba142098cd" />
+<img width="937" alt="image" src="https://github.com/user-attachments/assets/74f36dc6-c22a-4f43-94e3-07f369f50b3d" />
 
