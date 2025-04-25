@@ -42,6 +42,60 @@ This request adds the previously registered user to the participants table.
 <img width="937" alt="image" src="https://github.com/user-attachments/assets/74f36dc6-c22a-4f43-94e3-07f369f50b3d" />
 <img width="714" alt="image" src="https://github.com/user-attachments/assets/5f209237-90ad-4993-9b8e-d7217e1b968f" />
 
+## Battle
+
+To initiate a battle, the client must first request a battle token from the ArenaService via the [/battle/token](https://github.com/planetarium/ArenaService/blob/6585355faeefba10af5e812db727dad47400ddfa/ArenaService/Controllers/BattleController.cs#L56)  API.  
+The client then includes this token in the `memo` field of the [Battle](https://github.com/planetarium/lib9c/blob/development/Lib9c/Action/Arena/Battle.cs) action and submits it to the Nine Chronicles blockchain.
+
+The following diagram illustrates the full sequence:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Client
+    participant RestAPI
+    participant Worker
+    participant 9cChain
+    participant Database
+
+    User ->> Client: Requests battle
+    Client ->> RestAPI: Requests battle token
+    RestAPI ->> Client: Returns battle token
+    Client ->> 9cChain: Sends Battle Action with token
+    Client ->> RestAPI: Sends Transaction ID
+    loop Polling
+        Client ->> RestAPI: Checks battle status
+        RestAPI -->> Client: In progress (retry after n seconds)
+    end
+    RestAPI ->> Worker: Sends Transaction ID
+    Worker ->> 9cChain: Monitors transaction
+    9cChain -->> Worker: Confirms block and provides result
+    Worker ->> Database: Stores battle result
+    Database -->> RestAPI: Battle result saved
+    RestAPI ->> Client: Returns battle result
+    Client ->> User: Displays battle result
+```
+
+The ArenaService monitors the submitted action using the [BattleTxTracker](https://github.com/planetarium/ArenaService/blob/main/ArenaService/Worker/BattleTxTracker.cs).  
+Once the transaction is detected, it verifies that the token in the memo is valid (e.g., not reused, signed by the correct signer). After successful validation, it applies the result and updates the player's score accordingly.
 
 <img width="931" alt="image" src="https://github.com/user-attachments/assets/252436a4-c0ff-428a-9abf-e78535b4c40c" />
 
+## Ranking
+While the main goal of a battle is to update the score field in the participants table, Redis is used to manage ranking boards efficiently.
+Each ranking board is stored as a Redis SortedSet, allowing the client to fetch opponent rankings and display leaderboards quickly.
+
+In Nine Chronicles Arena, if round 1 is currently in progress, it is used only for opponent matching, and its ranking remains static. All score updates are instead applied to round 2.
+To support this behavior, Redis maintains ranking boards for both the current and next round simultaneously, as shown in the example below.
+<img width="1520" alt="image" src="https://github.com/user-attachments/assets/ca597966-f2b5-4546-8ac4-e3d0cc9b4005" />
+
+This design is reflected in the [BattleProcessor](https://github.com/planetarium/ArenaService/blob/6585355faeefba10af5e812db727dad47400ddfa/ArenaService/Processor/BattleProcessor.cs#L398), where battle results are only applied to the next round's score board.
+
+Because the ranking boards are cached in Redis ahead of time, they must be prepared before the next round or season starts.
+This is handled by two background workers:
+
+[PrepareRankingWorker](https://github.com/planetarium/ArenaService/blob/main/ArenaService/Worker/PrepareRankingWorker.cs): Prepares ranking boards for upcoming rounds/seasons.
+
+[RankingCopyWorker](https://github.com/planetarium/ArenaService/blob/main/ArenaService/Worker/RankingCopyWorker.cs): Copies ranking data when transitioning between rounds.
+
+These workers run periodically to ensure the Redis ranking boards are always up-to-date and ready in advance.
