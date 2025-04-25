@@ -9,19 +9,20 @@ The service uses PostgreSQL as its database. The schema diagram is shown below.
 
 Redis is used to cache the ranking board, the block index from the Nine Chronicles chain, and related ranking data.
 
-## Season and Round, Policy
-The Arena service uses Season and Round tables to define the start and end of each season and round.
-
+## Season and Round
+The Arena service uses Season and Round tables to define the start and end of each season and round.  
 <img width="659" alt="image" src="https://github.com/user-attachments/assets/f721b842-1092-4e93-89d7-1722723872d2" />
 
-As shown in the configuration, each season specifies the block range it spans, and rounds within a season are defined by fixed intervals.
-
+As shown in the configuration, each season specifies the block range it spans, and rounds within a season are defined by fixed intervals.  
 <img width="267" alt="image" src="https://github.com/user-attachments/assets/9e24d23b-b668-4a1b-a875-feec2be2d205" />
 
 Each round has a defined start and end block and resets tickets at the beginning.
 
 Once the season and round data are configured, the [CacheBlockTipWorker](https://github.com/planetarium/ArenaService/blob/main/ArenaService/Worker/CacheBlockTipWorker.cs) periodically checks the block index of the Nine Chronicles chain and stores it in Redis.
 While checking the block index, it also reads the season and round settings to determine and cache the current season and round indices.
-<img width="1152" alt="image" src="https://github.com/user-attachments/assets/aefea6d3-0ecf-4f98-875d-6ce89eac9bc6" />
+<img width="1152" alt="image" src="https://github.com/user-attachments/assets/aefea6d3-0ecf-4f98-875d-6ce89eac9bc6" />  
+As the worker runs, if the cached season or round changes, tickets are reset based on the new round. The ranking board in use also switches to match the current round.
 
+## User and Participants
+<img width="914" alt="image" src="https://github.com/user-attachments/assets/cacfdde2-fe4e-423c-bc8a-2c3609fa5ed8" />
 
