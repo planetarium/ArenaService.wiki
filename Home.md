@@ -14,7 +14,8 @@ The Arena service uses Season and Round tables to define the start and end of ea
 
 <img width="659" alt="image" src="https://github.com/user-attachments/assets/f721b842-1092-4e93-89d7-1722723872d2" />
 
-As shown in the configuration, each season specifies the block range it spans, and rounds within a season are defined by fixed intervals. 
+As shown in the configuration, each season specifies the block range it spans, and rounds within a season are defined by fixed intervals.
+
 <img width="267" alt="image" src="https://github.com/user-attachments/assets/9e24d23b-b668-4a1b-a875-feec2be2d205" />
 
 Each round has a defined start and end block and resets tickets at the beginning.
